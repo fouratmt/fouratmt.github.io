@@ -6,28 +6,23 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
-      - name: Setup Hugo
-        uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: "0.167.0"
-          extended: true
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-      - name: Run site quality checks
-        run: make quality
-      - name: Run browser smoke checks
-        run: make browser-smoke
-      - name: Validate local preview container build
-        run: docker build --tag fourat-dev:ci .
+      - uses: ./.github/actions/check-site
+      - name: Smoke-test the local preview container
+        run: bash scripts/smoke_preview.sh

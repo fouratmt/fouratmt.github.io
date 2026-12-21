@@ -1,0 +1,36 @@
+name: Check the portfolio
+description: Validate automation, build the bilingual site and run the Chrome smoke tests.
+runs:
+  using: composite
+  steps:
+    - name: Lint workflows and shell scripts
+      shell: bash
+      run: |
+        docker run --rm -v "$PWD:/repo:ro" -w /repo \
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        git ls-files -z -- '*.sh' | xargs -0 shellcheck
+    - name: Scan changed commits for secrets
+      if: github.event_name == 'pull_request' || github.event_name == 'push'
+      uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        GITLEAKS_VERSION: "8.30.1"
+        GITLEAKS_ENABLE_COMMENTS: "false"
+        GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+    - name: Read the native Hugo version
+      id: hugo
+      shell: bash
+      run: echo "version=$(cat .hugo-version)" >> "$GITHUB_OUTPUT"
+    - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
+      with:
+        hugo-version: ${{ steps.hugo.outputs.version }}
+        extended: true
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+    - name: Run site quality checks
+      shell: bash
+      run: make quality
+    - name: Run browser smoke checks
+      shell: bash
+      run: make browser-smoke
