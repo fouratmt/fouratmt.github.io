@@ -101,6 +101,6 @@ Do not edit or regenerate the PDF files in this project. The current `/cv/` and 
 
 ## Deployment
 
-Pull requests run the quality workflow, including validation of the optional local Docker preview image. Pushes to `main` run the same site checks before the GitHub Pages artifact is uploaded and deployed. The workflow pins Hugo 0.167.0, matching `.hugo-version` and the Docker builder.
+Pull requests and Pages builds use the same local action for workflow and shell linting, secret scanning on pushes and pull requests, site quality and browser checks. Both read Hugo Extended from `.hugo-version`. Pull requests also run `bash scripts/smoke_preview.sh`, which starts the separate Docker preview on port 8080, checks both languages and a missing route, then removes the preview. Only the deployment job on `main` receives Pages write permissions.
 
 Production response-header configuration for the Cloudflare/GitHub Pages deployment is documented in [`docs/security-headers.md`](docs/security-headers.md).
